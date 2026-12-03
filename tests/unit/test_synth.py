@@ -9,8 +9,8 @@ from typing import cast
 import pytest
 
 from pytest_resources import ExtraNotInstalledError, FileType, ResourceError
-from pytest_resources import synth as synth_module
-from pytest_resources.synth import _FILES, SynthProvider
+from pytest_resources.processors import synth as synth_module
+from pytest_resources.processors.synth import _FILES, SynthProcessor
 
 
 def _without(monkeypatch: pytest.MonkeyPatch, *absent: str) -> None:
@@ -20,9 +20,9 @@ def _without(monkeypatch: pytest.MonkeyPatch, *absent: str) -> None:
     monkeypatch.setattr(synth_module, "find_spec", probe)
 
 
-def test_synth_make_without_objects_explains_the_extra(monkeypatch: pytest.MonkeyPatch) -> None:
+async def test_synth_make_without_objects_explains_the_extra(monkeypatch: pytest.MonkeyPatch) -> None:
     _without(monkeypatch, "polyfactory")
-    provider = SynthProvider()
+    provider = SynthProcessor()
     with pytest.raises(ExtraNotInstalledError) as excinfo:
         provider.make(int)
     msg = str(excinfo.value)
@@ -32,9 +32,9 @@ def test_synth_make_without_objects_explains_the_extra(monkeypatch: pytest.Monke
     assert "make" in msg
 
 
-def test_synth_file_without_files_explains_the_extra(monkeypatch: pytest.MonkeyPatch) -> None:
+async def test_synth_file_without_files_explains_the_extra(monkeypatch: pytest.MonkeyPatch) -> None:
     _without(monkeypatch, "faker_file")
-    provider = SynthProvider()
+    provider = SynthProcessor()
     with pytest.raises(ExtraNotInstalledError) as excinfo:
         provider.file(FileType.PDF)
     msg = str(excinfo.value)
@@ -44,9 +44,9 @@ def test_synth_file_without_files_explains_the_extra(monkeypatch: pytest.MonkeyP
     assert "file" in msg
 
 
-def test_synth_probe_blinds_only_the_absent_backend(monkeypatch: pytest.MonkeyPatch) -> None:
+async def test_synth_probe_blinds_only_the_absent_backend(monkeypatch: pytest.MonkeyPatch) -> None:
     _without(monkeypatch, "polyfactory")
-    provider = SynthProvider()
+    provider = SynthProcessor()
     with pytest.raises(ExtraNotInstalledError):
         provider.make(int)
     path = provider.file(FileType.TEXT)
@@ -54,16 +54,16 @@ def test_synth_probe_blinds_only_the_absent_backend(monkeypatch: pytest.MonkeyPa
     assert path.stat().st_size > 0
 
 
-def test_synth_batch_without_objects_explains_the_extra(monkeypatch: pytest.MonkeyPatch) -> None:
+async def test_synth_batch_without_objects_explains_the_extra(monkeypatch: pytest.MonkeyPatch) -> None:
     _without(monkeypatch, "polyfactory")
-    provider = SynthProvider()
+    provider = SynthProcessor()
     with pytest.raises(ExtraNotInstalledError) as excinfo:
         provider.batch(int, 3)
     assert "batch" in str(excinfo.value)
     assert "pytest-resources[objects]" in str(excinfo.value)
 
 
-def test_synth_extra_error_stays_a_resource_failure() -> None:
+async def test_synth_extra_error_stays_a_resource_failure() -> None:
     assert issubclass(ExtraNotInstalledError, ResourceError)
     assert issubclass(ExtraNotInstalledError, ImportError)
 
@@ -86,23 +86,23 @@ def test_synth_extra_error_stays_a_resource_failure() -> None:
     ],
     ids=repr,
 )
-def test_file_of_resolves_every_spelling(kind: FileType | str, expected: FileType) -> None:
-    assert SynthProvider._file_of(kind) is expected
+async def test_file_of_resolves_every_spelling(kind: FileType | str, expected: FileType) -> None:
+    assert SynthProcessor._file_of(kind) is expected
 
 
 @pytest.mark.parametrize("kind", ["qqq", "a.xyz", "a.svg", "a.bin", 42, None])
-def test_file_of_rejects_the_unknown(kind: object) -> None:
+async def test_file_of_rejects_the_unknown(kind: object) -> None:
     with pytest.raises(ResourceError):
-        SynthProvider._file_of(cast("FileType | str", kind))
+        SynthProcessor._file_of(cast("FileType | str", kind))
 
 
-def test_recipes_map_only_known_kinds() -> None:
+async def test_recipes_map_only_known_kinds() -> None:
     assert set(_FILES) <= set(FileType)
     assert _FILES[FileType.PDF].generator_kwarg == "pdf_generator_cls"
     assert {FileType.MARKDOWN, FileType.TOML, FileType.YAML}.isdisjoint(_FILES)
 
 
-def test_recipe_binds_pillow_only_where_wkhtml_would_be_required() -> None:
+async def test_recipe_binds_pillow_only_where_wkhtml_would_be_required() -> None:
     pil_kinds = {
         FileType.PNG,
         FileType.JPEG,
@@ -117,14 +117,14 @@ def test_recipe_binds_pillow_only_where_wkhtml_would_be_required() -> None:
         assert (recipe.generator is not None) is (kind in pil_kinds)
 
 
-def test_recipeless_kind_raises_with_the_supported_list() -> None:
+async def test_recipeless_kind_raises_with_the_supported_list() -> None:
     with pytest.raises(ResourceError) as excinfo:
-        SynthProvider._file_recipe(FileType.TOML)
+        SynthProcessor._file_recipe(FileType.TOML)
     assert "'toml'" in str(excinfo.value)
 
 
-def test_seed_explicit_wins_and_default_follows_the_global_rng() -> None:
-    provider = SynthProvider()
+async def test_seed_explicit_wins_and_default_follows_the_global_rng() -> None:
+    provider = SynthProcessor()
     assert provider._common_seed(7) == 7
     random.seed(1)
     first = provider._common_seed(None)

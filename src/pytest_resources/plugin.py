@@ -7,20 +7,23 @@ fixture and the extension seams (``--resources-root``/``resources_root`` ini and
 
 from __future__ import annotations
 
+from collections import deque
+from functools import partial
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 import pytest
 
-from pytest_resources import hooks
-from pytest_resources.index import build_resources
-from pytest_resources.loaders import default_loaders
+from pytest_resources.logic.extension.hooks import ResourceHooks
+from pytest_resources.main import build_resources
+from pytest_resources.ops.file import file_roots
+from pytest_resources.ops.parser import parser_default
 
 if TYPE_CHECKING:
-    from pytest_resources.nodes import Resources
+    from pytest_resources.models.processors import Resources
 
 
-def pytest_addoption(parser: Any) -> None:
+def pytest_addoption(parser: pytest.Parser) -> None:
     """Register the resources roots as a repeatable CLI option and an ini list."""
     group = parser.getgroup("resources", "lazy typed resource fixtures")
     parser.addini("resources_root", "Directories indexed by the `resources` fixture.", type="linelist")
@@ -34,35 +37,20 @@ def pytest_addoption(parser: Any) -> None:
     )
 
 
-def pytest_configure(config: Any) -> None:
+def pytest_configure(config: pytest.Config) -> None:
     """Publish the loader- and root-extension hookspecs so conftests may implement them."""
-    config.pluginmanager.add_hookspecs(hooks)
-
-
-##### PRIVATE #####
-
-
-def _resolve_roots(config: Any) -> list[Path]:
-    ### CLI > ini > default; each source is a list, the first non-empty one is the base.
-    chosen = config.getoption("resources_roots") or config.getini("resources_root") or []
-    if chosen:
-        return [Path(entry) for entry in chosen]
-    return [config.rootpath / "tests" / "resources"]
-
-
-############################################################
-
-##### FIXTURES #####
+    config.pluginmanager.add_hookspecs(ResourceHooks)
 
 
 @pytest.fixture(scope="session")
-def resources(request: Any) -> Resources:
+def resources(request: pytest.FixtureRequest) -> Resources:
     """The session's indexed resources tree: default + hook roots, default + hook loaders."""
     config = request.config
-    registry = default_loaders()
+    registry = parser_default()
     config.pluginmanager.hook.pytest_resource_loaders(register=registry.update)
-    roots = _resolve_roots(config)
+    ### CLI > ini > default; the first non-empty source is the base.
+    chosen = config.getoption("resources_roots") or config.getini("resources_root")
+    roots = file_roots(chosen, config.rootpath / "tests" / "resources")
     config.pluginmanager.hook.pytest_resources_roots(roots=roots)
-    for root in roots:
-        root.mkdir(parents=True, exist_ok=True)
+    deque(map(partial(Path.mkdir, parents=True, exist_ok=True), roots), maxlen=0)
     return build_resources(roots, registry)

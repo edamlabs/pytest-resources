@@ -6,16 +6,16 @@ import sys
 import pytest
 
 from pytest_resources import FileType
-from pytest_resources.errors import ExtraNotInstalledError
-from pytest_resources.loaders import _lines, _raw, _text, default_loaders, eserde_loaders
+from pytest_resources.infra.errors import ExtraNotInstalledError
+from pytest_resources.ops.parser import parser_default, parser_eserde, parser_lines, parser_raw, parser_text
 
 
-def test_default_loaders_covers_every_kind() -> None:
-    assert set(default_loaders()) == set(FileType)
+async def test_default_loaders_covers_every_kind() -> None:
+    assert set(parser_default()) == set(FileType)
 
 
-def test_default_loaders_is_stdlib() -> None:
-    table = default_loaders()
+async def test_default_loaders_is_stdlib() -> None:
+    table = parser_default()
     assert table[FileType.JSON](b'{"a": 1, "b": [1, 2]}') == {"a": 1, "b": [1, 2]}
     assert table[FileType.TOML](b"a = 1\n") == {"a": 1}
     assert table[FileType.NDJSON](b'{"i": 1}\n\n{"i": 2}') == [{"i": 1}, {"i": 2}]
@@ -23,13 +23,14 @@ def test_default_loaders_is_stdlib() -> None:
 
 
 @pytest.mark.parametrize("fmt", [FileType.CSV, FileType.YAML, FileType.INI, FileType.JSONC, FileType.HTML])
-def test_default_loaders_leaves_the_rest_as_bytes(fmt: FileType) -> None:
-    assert default_loaders()[fmt](b"raw") == b"raw"  # no stdlib codec -> honest bytes
+async def test_default_loaders_leaves_the_rest_as_bytes(fmt: FileType) -> None:
+    ### no stdlib codec -> honest bytes.
+    assert parser_default()[fmt](b"raw") == b"raw"
 
 
-def test_default_loaders_does_not_pick_eserde() -> None:
-    pytest.importorskip("eserde")  # e-serde is optional: the default must ignore it, even when installed
-    assert default_loaders()[FileType.JSONC](b'{"a": 1}') == b'{"a": 1}'
+async def test_default_loaders_does_not_pick_eserde() -> None:
+    ### e-serde is optional: the default must ignore it, even when installed.
+    assert parser_default()[FileType.JSONC](b'{"a": 1}') == b'{"a": 1}'
 
 
 @pytest.mark.parametrize(
@@ -42,27 +43,28 @@ def test_default_loaders_does_not_pick_eserde() -> None:
         (FileType.YAML, b"a: 1\n", {"a": 1}),
     ],
 )
-def test_eserde_loaders_decodes_config_kinds(fmt: FileType, blob: bytes, want: dict) -> None:
-    pytest.importorskip("eserde")
-    assert eserde_loaders()[fmt](blob) == want
+async def test_eserde_loaders_decodes_config_kinds(fmt: FileType, blob: bytes, want: dict) -> None:
+    assert parser_eserde()[fmt](blob) == want
 
 
-def test_eserde_loaders_requires_the_extra(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setitem(sys.modules, "eserde", None)  # forces the ImportError path
+async def test_eserde_loaders_requires_the_extra(monkeypatch: pytest.MonkeyPatch) -> None:
+    ### forces the ImportError path.
+    monkeypatch.setitem(sys.modules, "eserde", None)
     with pytest.raises(ExtraNotInstalledError) as exc:
-        eserde_loaders()
+        parser_eserde()
     assert "pytest-resources[serde]" in str(exc.value)
     assert "uv add" in str(exc.value)
 
 
-def test_eserde_loaders_is_importable_without_calling_it() -> None:
-    assert callable(eserde_loaders)  # importing loaders must not import e-serde eagerly
+async def test_eserde_loaders_is_importable_without_calling_it() -> None:
+    ### importing loaders must not import e-serde eagerly.
+    assert callable(parser_eserde)
 
 
-def test_lines_splits_and_decodes_per_line() -> None:
-    assert _lines(json.loads, b'{"i": 1}\n\n{"i": 2}\n') == [{"i": 1}, {"i": 2}]
+async def test_lines_splits_and_decodes_per_line() -> None:
+    assert parser_lines(json.loads, b'{"i": 1}\n\n{"i": 2}\n') == [{"i": 1}, {"i": 2}]
 
 
-def test_text_and_raw_helpers() -> None:
-    assert _text("café".encode()) == "café"
-    assert _raw(b"x") == b"x"
+async def test_text_and_raw_helpers() -> None:
+    assert parser_text("café".encode()) == "café"
+    assert parser_raw(b"x") == b"x"

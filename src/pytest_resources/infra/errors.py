@@ -1,4 +1,6 @@
-"""pytest_resources.errors: the typed failure surface of the resources plugin."""
+"""pytest_resources.infra.errors: the typed failure surface of the resources plugin."""
+
+##### CORE #####
 
 
 class ResourceError(Exception):

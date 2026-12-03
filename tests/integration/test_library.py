@@ -32,46 +32,51 @@ def project_tree(tmp_path: Path) -> Path:
     return tmp_path
 
 
-def test_public_api_decodes_bound_kinds(project_tree: Path) -> None:
+async def test_public_api_decodes_bound_kinds(project_tree: Path) -> None:
     tree = pr.build_resources(project_tree)
     assert tree.config.settings["title"] == "stack"
     assert tree.config.settings["owner"]["name"] == "damien"
     assert [u["name"] for u in tree.data.users] == ["ada", "grace"]
 
 
-def test_public_api_falls_back_to_bytes_for_unbound_kinds(project_tree: Path) -> None:
+async def test_public_api_falls_back_to_bytes_for_unbound_kinds(project_tree: Path) -> None:
     tree = pr.build_resources(project_tree)
-    assert isinstance(tree.data.rows, bytes)  # CSV has no default codec
-    assert isinstance(tree.assets.diagram, bytes)  # PDF kind exists but has no bound codec
-    assert tree.data.rows.decode().splitlines()[0] == "name,age"  # the caller decodes
+    ### CSV has no default codec.
+    assert isinstance(tree.data.rows, bytes)
+    ### PDF kind exists but has no bound codec.
+    assert isinstance(tree.assets.diagram, bytes)
+    ### the caller decodes.
+    assert tree.data.rows.decode().splitlines()[0] == "name,age"
 
 
-def test_default_loader_table_is_open_ended() -> None:
+async def test_default_loader_table_is_open_ended() -> None:
     table = pr.default_loaders()
     assert callable(table[pr.FileType.JSON])
     assert table[pr.FileType.BINARY](b"\x00\x01") == b"\x00\x01"
 
 
-def test_extraction_toolbox_over_the_fixture(resources: pr.Resources) -> None:
-    # recursive: every .json under structured, including nested/deep
+async def test_extraction_toolbox_over_the_fixture(resources: pr.Resources) -> None:
+    ### recursive: every .json under structured, including nested/deep.
     assert {p.name for p in resources.structured.walk("*.json")} == {"sample.json", "sample2.json", "deep.json"}
-    # values by kind within a folder
-    assert resources.structured.select("*.json")  # decoded dicts
-    # paths unlock the raw file for a caller that wants bytes/text, not a decoded value
+    ### values by kind within a folder.
+    ### decoded dicts.
+    assert resources.structured.select("*.json")
+    ### paths unlock the raw file for a caller that wants bytes/text, not a decoded value.
     assert resources.data.paths("*.csv")[0].read_text().startswith("title,year")
     assert resources.config.paths("*.toml")[0].name == "settings.toml"
-    # fuzzy stem lookup
+    ### fuzzy stem lookup.
     assert all(isinstance(v, str) for v in resources.unstructured.similar("sample"))
-    # random pick is always a real member of the selection
+    ### random pick is always a real member of the selection.
     chosen = resources.structured.choice("*.json")
     assert chosen in resources.structured.select("*.json")
 
 
-def test_first_and_as_dict_over_the_fixture(resources: pr.Resources) -> None:
+async def test_first_and_as_dict_over_the_fixture(resources: pr.Resources) -> None:
     assert resources.structured.first("*.json") == resources.structured.select("*.json")[0]
     nested = resources.structured.as_dict()
     assert {"sample", "sample2", "nested"} <= set(nested)
-    assert nested["nested"]["deep"]["id"] == "deep"  # folders recurse into plain dicts
+    ### folders recurse into plain dicts.
+    assert nested["nested"]["deep"]["id"] == "deep"
 
 
 async def test_awalk_streams_over_the_fixture(resources: pr.Resources) -> None:

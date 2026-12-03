@@ -47,6 +47,7 @@ lint = [
     "ruff>=0.16",
     "ty>=0.0.75",
     "tach>=0.35",
+    "e-law[python]>=0.6.0",
     "validate-pyproject[all]>=0.26",
     "zizmor>=1.25",
 ]
@@ -82,8 +83,14 @@ required-version = ">=0.12"
 default-groups = ["dev"]
 exclude-newer = "7 days"
 ### e-serde is first-party and can publish same-day; exempt only it from the freshness guard.
-exclude-newer-package = { e-serde = "1 hour" }
+exclude-newer-package = { e-serde = "1 hour", "e-law" = "2100-01-01T00:00:00Z" }
 cache-keys = [{ file = "pyproject.toml" }, { git = { commit = true, tags = true } }]
+
+##### LAW #####
+[tool.law]
+catalog = ["eager"]
+roots = ["src", "tests"]
+category = "library"
 
 ##### VERSION #####
 [tool.hatch.version]
@@ -164,3 +171,27 @@ fail_under = 95
 show_missing = true
 skip_covered = true
 exclude_also = ["if TYPE_CHECKING:", "@overload", "raise NotImplementedError", '^\s*\.\.\.$']
+
+[[tool.law.exception]]
+rule = "ost.no-init"
+path = "src/pytest_resources/__init__.py"
+reason = "public façade: `import pytest_resources as pr; pr.build_resources(...)` is the documented API"
+approved = "damien (03/12, pytest-resources)"
+
+[[tool.law.exception]]
+rule = "symbolon.no-any-field"
+path = "src/pytest_resources/models/ops.py"
+reason = "`type Decoded = Any`: the one named place a pluggable loader's result is untyped; navigation is dynamic"
+approved = "damien (03/12, pytest-resources)"
+
+[[tool.law.exception]]
+rule = "natures.src-layer"
+path = "src/pytest_resources/plugin.py"
+reason = "the public pytest11 entry-point module; pytest discovers its hooks and fixtures by name here"
+approved = "damien (03/12, pytest-resources)"
+
+[[tool.law.exception]]
+rule = "ost.logic-in-class"
+path = "src/pytest_resources/plugin.py"
+reason = "pytest_addoption, pytest_configure and the resources fixture must be module-level names"
+approved = "damien (03/12, pytest-resources)"
