@@ -12,7 +12,7 @@ if TYPE_CHECKING:
     import pytest
 
 
-def test_version_falls_back_when_package_not_installed(monkeypatch: pytest.MonkeyPatch) -> None:
+async def test_version_falls_back_when_package_not_installed(monkeypatch: pytest.MonkeyPatch) -> None:
     def missing(name: str) -> Never:
         raise importlib.metadata.PackageNotFoundError(name)
 

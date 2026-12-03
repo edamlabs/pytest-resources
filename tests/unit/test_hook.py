@@ -9,7 +9,7 @@ if TYPE_CHECKING:
     import pytest
 
 
-def test_loader_hook_and_cli_root(pytester: pytest.Pytester) -> None:
+async def test_loader_hook_and_cli_root(pytester: pytest.Pytester) -> None:
     res = Path(pytester.path) / "res"
     (res / "rows").mkdir(parents=True)
     (res / "rows" / "people.csv").write_text("name,age\nada,36\ngrace,45\n")
@@ -34,7 +34,7 @@ def test_loader_hook_and_cli_root(pytester: pytest.Pytester) -> None:
     result.assert_outcomes(passed=1)
 
 
-def test_multiple_roots_merged_by_hook(pytester: pytest.Pytester) -> None:
+async def test_multiple_roots_merged_by_hook(pytester: pytest.Pytester) -> None:
     base = Path(pytester.path) / "base"
     (base / "data").mkdir(parents=True)
     (base / "data" / "a.json").write_text('{"from": "base"}')
@@ -64,7 +64,7 @@ def test_multiple_roots_merged_by_hook(pytester: pytest.Pytester) -> None:
     result.assert_outcomes(passed=1)
 
 
-def test_missing_default_root_is_created(pytester: pytest.Pytester) -> None:
+async def test_missing_default_root_is_created(pytester: pytest.Pytester) -> None:
     pytester.makepyfile(
         test_empty="""
         def test_empty_tree_but_created(resources):

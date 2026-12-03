@@ -10,11 +10,11 @@ from pytest_resources.errors import ExtraNotInstalledError
 from pytest_resources.loaders import _lines, _raw, _text, default_loaders, eserde_loaders
 
 
-def test_default_loaders_covers_every_kind() -> None:
+async def test_default_loaders_covers_every_kind() -> None:
     assert set(default_loaders()) == set(FileType)
 
 
-def test_default_loaders_is_stdlib() -> None:
+async def test_default_loaders_is_stdlib() -> None:
     table = default_loaders()
     assert table[FileType.JSON](b'{"a": 1, "b": [1, 2]}') == {"a": 1, "b": [1, 2]}
     assert table[FileType.TOML](b"a = 1\n") == {"a": 1}
@@ -23,12 +23,13 @@ def test_default_loaders_is_stdlib() -> None:
 
 
 @pytest.mark.parametrize("fmt", [FileType.CSV, FileType.YAML, FileType.INI, FileType.JSONC, FileType.HTML])
-def test_default_loaders_leaves_the_rest_as_bytes(fmt: FileType) -> None:
-    assert default_loaders()[fmt](b"raw") == b"raw"  # no stdlib codec -> honest bytes
+async def test_default_loaders_leaves_the_rest_as_bytes(fmt: FileType) -> None:
+    ### no stdlib codec -> honest bytes.
+    assert default_loaders()[fmt](b"raw") == b"raw"
 
 
-def test_default_loaders_does_not_pick_eserde() -> None:
-    pytest.importorskip("eserde")  # e-serde is optional: the default must ignore it, even when installed
+async def test_default_loaders_does_not_pick_eserde() -> None:
+    ### e-serde is optional: the default must ignore it, even when installed.
     assert default_loaders()[FileType.JSONC](b'{"a": 1}') == b'{"a": 1}'
 
 
@@ -42,27 +43,28 @@ def test_default_loaders_does_not_pick_eserde() -> None:
         (FileType.YAML, b"a: 1\n", {"a": 1}),
     ],
 )
-def test_eserde_loaders_decodes_config_kinds(fmt: FileType, blob: bytes, want: dict) -> None:
-    pytest.importorskip("eserde")
+async def test_eserde_loaders_decodes_config_kinds(fmt: FileType, blob: bytes, want: dict) -> None:
     assert eserde_loaders()[fmt](blob) == want
 
 
-def test_eserde_loaders_requires_the_extra(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setitem(sys.modules, "eserde", None)  # forces the ImportError path
+async def test_eserde_loaders_requires_the_extra(monkeypatch: pytest.MonkeyPatch) -> None:
+    ### forces the ImportError path.
+    monkeypatch.setitem(sys.modules, "eserde", None)
     with pytest.raises(ExtraNotInstalledError) as exc:
         eserde_loaders()
     assert "pytest-resources[serde]" in str(exc.value)
     assert "uv add" in str(exc.value)
 
 
-def test_eserde_loaders_is_importable_without_calling_it() -> None:
-    assert callable(eserde_loaders)  # importing loaders must not import e-serde eagerly
+async def test_eserde_loaders_is_importable_without_calling_it() -> None:
+    ### importing loaders must not import e-serde eagerly.
+    assert callable(eserde_loaders)
 
 
-def test_lines_splits_and_decodes_per_line() -> None:
+async def test_lines_splits_and_decodes_per_line() -> None:
     assert _lines(json.loads, b'{"i": 1}\n\n{"i": 2}\n') == [{"i": 1}, {"i": 2}]
 
 
-def test_text_and_raw_helpers() -> None:
+async def test_text_and_raw_helpers() -> None:
     assert _text("café".encode()) == "café"
     assert _raw(b"x") == b"x"
