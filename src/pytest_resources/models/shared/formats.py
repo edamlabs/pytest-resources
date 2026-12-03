@@ -1,4 +1,7 @@
-"""pytest_resources.formats: canonical file kinds and suffix resolution."""
+"""pytest_resources.models.shared.formats: canonical file kinds and suffix resolution.
+
+Serves 3 entities: logic, ops, processors.
+"""
 
 from __future__ import annotations
 
@@ -53,7 +56,7 @@ class FileType(StrEnum):
     @classmethod
     def of(cls, suffix: str) -> FileType:
         """Kind resolved from a file suffix through the frozen table; unknown is ``BINARY``."""
-        return _SUFFIXES.get(suffix.casefold(), FileType.BINARY)
+        return SUFFIXES.get(suffix.casefold(), FileType.BINARY)
 
     @classmethod
     def of_path(cls, path: Path) -> FileType:
@@ -61,7 +64,7 @@ class FileType(StrEnum):
         return cls.of(path.suffix)
 
 
-_SUFFIXES: Final[Mapping[str, FileType]] = MappingProxyType(
+SUFFIXES: Final[Mapping[str, FileType]] = MappingProxyType(
     {
         ".json": FileType.JSON,
         ".jsonc": FileType.JSONC,

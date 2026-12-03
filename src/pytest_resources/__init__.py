@@ -11,15 +11,19 @@ entry point; this module is the import-time surface for programmatic use.
 
 from importlib.metadata import PackageNotFoundError, version
 
-from pytest_resources.errors import EntryNotFoundError, ExtraNotInstalledError, ResourceError
-from pytest_resources.formats import FileType
-from pytest_resources.index import abuild_resources, build_resources
-from pytest_resources.loaders import Loader, default_loaders, eserde_loaders
-from pytest_resources.nodes import ResourceNode, Resources
+from pytest_resources.infra.errors import EntryNotFoundError, ExtraNotInstalledError, ResourceError
+from pytest_resources.main import abuild_resources, build_resources
+from pytest_resources.models.processors import ResourceNode, Resources
+from pytest_resources.models.shared.formats import FileType
+from pytest_resources.ops.parser import Loader, parser_default, parser_eserde
+
+default_loaders = parser_default
+eserde_loaders = parser_eserde
 
 try:
     __version__: str = version("pytest-resources")
-except PackageNotFoundError:  # source tree, not installed
+except PackageNotFoundError:
+    ### Source tree, not installed.
     __version__ = "0.0.0+dev"
 
 __all__ = [
