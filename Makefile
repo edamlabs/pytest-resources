@@ -15,7 +15,7 @@ SHELL := bash
 MAKEFLAGS += --no-print-directory
 
 ##### TARGETS #####
-.PHONY: help install sync lock lint format type arch validate test cov docs docs-build check ci release clean hooks
+.PHONY: help install sync lock lint format type arch law validate test cov docs docs-build check ci release clean hooks
 
 help:
 	@printf "$(BOLD)$(CYAN)$(PROJECT)$(RESET) $(GRAY)· uv · ruff · ty · tach · pytest · e-serde · pytest plugin$(RESET)\n\n"
@@ -44,6 +44,9 @@ type: ## ty type check
 arch: ## enforce import architecture (tach)
 	@uv run tach check
 
+law: ## e-law: the house law
+	@uv run law check
+
 validate: ## validate pyproject.toml against schema
 	@uv run validate-pyproject pyproject.toml
 
@@ -62,8 +65,8 @@ docs-build: ## strict docs build to site/
 	@uv run mkdocs build --strict
 
 # — aggregate —
-check: lint type arch validate test ## fast local gate: lint + type + arch + validate + test
-ci: lint type arch validate cov docs-build ## full pipeline: every gate CI runs, in one command
+check: lint type arch law validate test ## fast local gate: lint + type + arch + validate + test
+ci: lint type arch law validate cov docs-build ## full pipeline: every gate CI runs, in one command
 
 # — release —
 release: ## build sdist + wheel into dist/

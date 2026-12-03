@@ -47,6 +47,7 @@ lint = [
     "ruff>=0.16",
     "ty>=0.0.75",
     "tach>=0.35",
+    "e-law[python]>=0.6.0",
     "validate-pyproject[all]>=0.26",
     "zizmor>=1.25",
 ]
@@ -82,8 +83,14 @@ required-version = ">=0.12"
 default-groups = ["dev"]
 exclude-newer = "7 days"
 ### e-serde is first-party and can publish same-day; exempt only it from the freshness guard.
-exclude-newer-package = { e-serde = "1 hour" }
+exclude-newer-package = { e-serde = "1 hour", "e-law" = "2100-01-01T00:00:00Z" }
 cache-keys = [{ file = "pyproject.toml" }, { git = { commit = true, tags = true } }]
+
+##### LAW #####
+[tool.law]
+catalog = ["eager"]
+roots = ["src", "tests"]
+category = "library"
 
 ##### VERSION #####
 [tool.hatch.version]
